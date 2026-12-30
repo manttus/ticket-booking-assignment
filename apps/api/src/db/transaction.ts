@@ -1,6 +1,9 @@
 import type { PoolClient } from "pg";
 import { pool } from "./pool.js";
 
+// runs the callback inside BEGIN / COMMIT on one connection.
+// if it throws we ROLLBACK, so nothing half done is ever saved.
+// the connection always goes back to the pool at the end
 export async function withTransaction<T>(
   work: (client: PoolClient) => Promise<T>,
 ) {

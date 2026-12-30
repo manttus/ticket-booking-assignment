@@ -6,6 +6,9 @@ export interface TicketTier {
   available: number;
 }
 
+// max tickets per tier per booking
+export const MAX_PER_TIER = 50;
+
 export interface BookingItem {
   tier: Tier;
   quantity: number;
@@ -14,6 +17,8 @@ export interface BookingItem {
 export interface BookingRequest {
   items: BookingItem[];
   simulatePaymentFailure?: boolean;
+  // only used by the race demo
+  demoRace?: boolean;
 }
 
 export interface Booking {

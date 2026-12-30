@@ -1,7 +1,7 @@
 import type { PoolClient } from "pg";
 import type { Booking, BookingItem } from "@ticket/shared";
 
-// A repeated key inserts nothing. A simultaneous one waits for the first to finish.
+// same key twice means no insert, returns undefined
 export async function createBooking(client: PoolClient, key: string) {
   const result = await client.query<{ id: string }>(
     `INSERT INTO bookings (idempotency_key, total) VALUES ($1, 0)
@@ -11,6 +11,7 @@ export async function createBooking(client: PoolClient, key: string) {
   return result.rows[0]?.id;
 }
 
+// used when a retry comes in with a key we already have
 export async function findByKey(client: PoolClient, key: string) {
   const result = await client.query<Booking>(
     "SELECT id, total FROM bookings WHERE idempotency_key = $1",
@@ -19,8 +20,7 @@ export async function findByKey(client: PoolClient, key: string) {
   return result.rows[0]!;
 }
 
-// NO DOUBLE-BOOKING: check and subtract in one statement.
-// Postgres locks the row, so competing requests take turns.
+// single atomic update so two requests can't oversell
 export async function reserve(client: PoolClient, item: BookingItem) {
   const result = await client.query<{ price: number }>(
     `UPDATE ticket_tiers SET available = available - $2
@@ -30,6 +30,25 @@ export async function reserve(client: PoolClient, item: BookingItem) {
   return result.rows[0]?.price;
 }
 
+const DEMO_PAUSE_MS = 500;
+// race demo: lock and delay so the second request has to wait
+export async function reserveForDemo(client: PoolClient, item: BookingItem) {
+  const read = await client.query<{ available: number; price: number }>(
+    "SELECT available, price FROM ticket_tiers WHERE tier = $1 FOR UPDATE",
+    [item.tier],
+  );
+  const row = read.rows[0];
+  if (!row || row.available < item.quantity) return undefined;
+
+  await new Promise((resolve) => setTimeout(resolve, DEMO_PAUSE_MS));
+  await client.query(
+    "UPDATE ticket_tiers SET available = $2 WHERE tier = $1",
+    [item.tier, row.available - item.quantity],
+  );
+  return row.price;
+}
+
+// one row per tier, price is stored so later price changes dont affect it
 export async function addItem(
   client: PoolClient,
   bookingId: string,
