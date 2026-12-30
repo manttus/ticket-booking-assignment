@@ -6,6 +6,14 @@ export async function getTickets(): Promise<TicketTier[]> {
   return res.json();
 }
 
+export async function resetDemo() {
+  const res = await fetch("/api/demo/reset", { method: "POST" });
+  if (!res.ok) throw new Error((await res.json()).error ?? "Reset failed");
+}
+
+// sends the booking with the idempotency key in a header.
+// returns ok or the error message from the api instead of throwing,
+// only a network failure will throw here
 export async function postBooking(request: BookingRequest, key: string) {
   const res = await fetch("/api/bookings", {
     method: "POST",
