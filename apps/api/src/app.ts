@@ -1,5 +1,12 @@
-import express from "express";
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from "express";
+
 import { ticketsRouter } from "./modules/tickets/tickets.route.js";
+import { bookingsRouter } from "./modules/bookings/booking.routes.js";
+import { BookingError } from "./modules/bookings/booking.error.js";
 
 export const app = express();
 app.use(express.json());
@@ -9,3 +16,13 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/tickets", ticketsRouter);
+app.use("/api/bookings", bookingsRouter);
+
+app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (error instanceof BookingError) {
+    res.status(error.status).json({ error: error.message });
+    return;
+  }
+  console.error(error);
+  res.status(500).json({ error: "Something went wrong" });
+});

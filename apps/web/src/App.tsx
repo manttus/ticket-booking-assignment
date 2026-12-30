@@ -1,25 +1,14 @@
-import { useEffect, useState } from "react";
+import { BookingForm } from "./features/booking/BookingForm";
+import { useTickets } from "./features/tickets/useTickets";
 
 export default function App() {
-  const [status, setStatus] = useState("checking...");
+  const { tickets, error, refresh } = useTickets();
 
-  useEffect(() => {
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data) =>
-        setStatus(
-          data.ok
-            ? () => {
-                return "connected";
-              }
-            : () => {
-                console.log(data);
-                return "error";
-              },
-        ),
-      )
-      .catch(() => setStatus("error"));
-  }, []);
-
-  return <h1>API: {status}</h1>;
+  return (
+    <main>
+      <h1>Concert Tickets</h1>
+      {error && <p role="alert">{error}</p>}
+      <BookingForm tickets={tickets} onBooked={refresh} />
+    </main>
+  );
 }
