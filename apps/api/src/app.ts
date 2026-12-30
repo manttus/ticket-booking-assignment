@@ -11,6 +11,8 @@ import { demoRouter } from "./modules/demo/demo.route.js";
 
 export const app = express();
 app.use(express.json());
+// serves the built react app, used when running in docker
+app.use(express.static(new URL("../../web/dist", import.meta.url).pathname));
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
